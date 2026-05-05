@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  HEALER
+  MONSTER
+  PARTY
+}
+
+enum SessionStatus {
+  ACTIVE
+  ENDED
+}
+
+enum VisitStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum CombatMode {
+  NORMAL
+  FINAL
+}
+
+enum CombatStatus {
+  ACTIVE
+  MONSTER_DEFEATED
+  PARTY_DEFEATED
+}
+
+enum CombatEventType {
+  HERO_HIT
+  HERO_MISS
+  MONSTER_DAMAGE
+}
+
+enum CostumeCategory {
+  MONSTER
+  PARTY
+  HERO
+}
+
+model GameSettings {
+  id                       String   @id @default("game")
+  eventName                String   @default("Fantasy Camp")
+  startAt                  DateTime
+  endAt                    DateTime
+  finalBattleActive        Boolean  @default(false)
+  heroCount                Int      @default(5)
+  heroStartingPoints       Int      @default(20)
+  heroStatMin              Int      @default(1)
+  heroStatMax              Int      @default(19)
+  pointsPerBead            Int      @default(5)
+  partyRegistrationToken   String   @unique
+  monsterRegistrationToken String   @unique
+  healerRegistrationToken  String   @unique
+  adminRegistrationToken   String   @unique
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+model BreakWindow {
+  id        String   @id @default(cuid())
+  label     String
+  startAt   DateTime
+  endAt     DateTime
+  createdAt DateTime @default(now())
+}
+
+model UserSession {
+  id                String        @id @default(cuid())
+  role              Role
+  displayName       String
+  photoPath         String?
+  qrToken           String        @unique @default(cuid())
+  status            SessionStatus @default(ACTIVE)
+  occupiedByPartyId String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  lastSeenAt        DateTime      @default(now())
+
+  party          Party?
+  monsterProfile MonsterProfile?
+  healerProfile  HealerProfile?
+
+  occupiedBy Party? @relation("OccupiedInteractions", fields: [occupiedByPartyId], references: [id])
+
+  monsterCombats Combat[]    @relation("MonsterCombats")
+  healerVisits   HealerVisit[] @relation("HealerVisits")
+}
+
+model Party {
+  id                String   @id @default(cuid())
+  sessionId         String   @unique
+  name              String
+  pendingStatPoints Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  session       UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  heroes        Hero[]
+  combats       Combat[]
+  healerVisits  HealerVisit[]
+  occupiedHosts UserSession[] @relation("OccupiedInteractions")
+}
+
+model Hero {
+  id            String   @id @default(cuid())
+  partyId       String
+  name          String
+  photoPath     String?
+  orderIndex    Int
+  maxHealth     Int
+  currentHealth Int
+  attack        Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  party       Party         @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  events      CombatEvent[]
+  allocations StatAllocation[]
+
+  @@unique([partyId, orderIndex])
+}
+
+model MonsterProfile {
+  id            String   @id @default(cuid())
+  sessionId     String   @unique
+  maxHealth     Int
+  currentHealth Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model HealerProfile {
+  id        String   @id @default(cuid())
+  sessionId String   @unique
+  createdAt DateTime @default(now())
+
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Combat {
+  id                 String       @id @default(cuid())
+  partyId            String
+  monsterSessionId   String?
+  mode               CombatMode   @default(NORMAL)
+  status             CombatStatus @default(ACTIVE)
+  monsterNameSnapshot String
+  monsterMaxHealth   Int?
+  monsterCurrentHealth Int?
+  partyTotalDamage   Int          @default(0)
+  turnNumber         Int          @default(1)
+  startedAt          DateTime     @default(now())
+  endedAt            DateTime?
+
+  party          Party        @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  monsterSession UserSession? @relation("MonsterCombats", fields: [monsterSessionId], references: [id])
+  events         CombatEvent[]
+}
+
+model CombatEvent {
+  id          String          @id @default(cuid())
+  combatId    String
+  heroId      String?
+  type        CombatEventType
+  amount      Int             @default(0)
+  turnNumber  Int
+  note        String?
+  createdAt   DateTime        @default(now())
+
+  combat Combat @relation(fields: [combatId], references: [id], onDelete: Cascade)
+  hero   Hero?  @relation(fields: [heroId], references: [id])
+}
+
+model HealerVisit {
+  id              String      @id @default(cuid())
+  partyId          String
+  healerSessionId  String
+  status          VisitStatus @default(ACTIVE)
+  beads           Int?
+  awardedPoints   Int?
+  startedAt       DateTime    @default(now())
+  endedAt         DateTime?
+
+  party         Party       @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  healerSession UserSession @relation("HealerVisits", fields: [healerSessionId], references: [id])
+}
+
+model StatAllocation {
+  id          String   @id @default(cuid())
+  partyId     String
+  heroId      String
+  healthAdded Int      @default(0)
+  attackAdded Int      @default(0)
+  source      String
+  createdAt   DateTime @default(now())
+
+  hero Hero @relation(fields: [heroId], references: [id], onDelete: Cascade)
+}
+
+model BroadcastMessage {
+  id        String   @id @default(cuid())
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model CostumeVote {
+  id         String          @id @default(cuid())
+  adminId    String
+  category   CostumeCategory
+  nominee    String
+  createdAt  DateTime        @default(now())
+}

@@ -1,66 +1,47 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ensureSettings, getGameWindow } from "@/lib/game";
+import { redirectForSession } from "@/lib/session";
+import { formatDateTime } from "@/lib/utils";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  await redirectForSession();
+  const settings = await ensureSettings();
+  const gameWindow = await getGameWindow();
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="page-shell center-shell">
+      <Card className="intro-card">
+        <CardHeader>
+          <CardTitle>
+            <ShieldCheck size={24} aria-hidden /> {settings.eventName}
+          </CardTitle>
+          <CardDescription>Scan a registration QR code to join the game on this device.</CardDescription>
+        </CardHeader>
+        <CardContent className="stack">
+          <p className="muted">
+            Game window: {formatDateTime(settings.startAt)} to {formatDateTime(settings.endAt)}
           </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          <p className="muted">
+            Status:{" "}
+            {gameWindow.open
+              ? "Open"
+              : gameWindow.activeBreak
+                ? `Break: ${gameWindow.activeBreak.label}`
+                : "Closed"}
+          </p>
+          <p className="muted">
+            Registration links are printed by <code>npm run seed</code> and shown in the admin dashboard after an
+            admin signs in.
+          </p>
+          <Link className="text-link" href="/admin">
+            Already registered?
+          </Link>
+        </CardContent>
+      </Card>
+    </main>
   );
 }

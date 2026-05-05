@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fantasy Camp Stat Tracker
 
-## Getting Started
+Next.js 16 app for tracking Fantasy Camp hit points, monster damage, healer visits, battle-bead stat releases, and final-battle scoring.
 
-First, run the development server:
+## Setup
+
+1. Point `.env` at your Postgres database.
+
+```bash
+DATABASE_URL="postgresql://user:password@host:5432/fantasy_camp?schema=public"
+APP_BASE_URL="http://localhost:3000"
+```
+
+2. Create the database tables and seed the game settings.
+
+```bash
+npm run prisma:migrate
+npm run seed
+```
+
+The seed prints the four secret registration links for party, monster, healer, and admin. After an admin registers, the admin dashboard shows QR codes for those same registration links.
+
+3. Start the app.
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Game Flow
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Parties register five heroes by default, each with 20 points split between health and attack.
+- Monsters and healers each get their own QR code after registration.
+- A party scans a monster QR to start combat, or a healer QR to start a healer visit.
+- Monsters and healers are occupied until the active interaction ends.
+- Combat records each hero hit/miss and each monster damage entry.
+- Combat ends only when the monster reaches 0 HP or every hero reaches 0 HP.
+- Healers enter bead count; the party receives `beads * pointsPerBead` pending stat points.
+- Final battle can be toggled by admin and ranks parties by total damage dealt.
